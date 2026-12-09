@@ -1,6 +1,6 @@
 # Employee Onboarding Assistant · Team Challenge
 
-> Renombrad este fichero a `README.md` y completad las partes entre `<...>`.
+
 
 **Equipo:** Javier, Lorena, Judith
 
@@ -55,7 +55,25 @@ python main.py --benchmark   # + benchmark (Parte 4): CSV e informe en output/
 
 ## Política de escalado
 
-<Cuándo deriva el asistente a People, a IT, al manager/buddy o a onboarding@bridgesa.example (Parte 1).>
+El asistente responde primero con la documentación (valor de la empresa: «documentar antes de escalar»). Deriva cuando la respuesta no consta, cuando hace falta que una persona apruebe o actúe, o cuando el tema es sensible.
+
+| Si la consulta trata de... | Deriva a | Contacto |
+|---|---|---|
+| Portátil que no llega o envío fuera de España y Portugal peninsular; incidencias con cuentas, correo o Slack | IT | it@bridgesa.example o `#help-it` |
+| Acceso a la organización de GitHub | Manager | Slack |
+| Baja médica (avisar el mismo día) | Manager y RRHH | rrhh@bridgesa.example |
+| Trabajar más de 14 días seguidos desde otro país (aprobación previa) | RRHH | rrhh@bridgesa.example |
+| Excedencia o baja no médica (con ticket), conflictos de interés o guardar más de 5 días de vacaciones al cerrar el año | People | people@bridgesa.example |
+| Acoso o discriminación, de inmediato | People o manager | people@bridgesa.example |
+| Salario, bonus o equity propios | Manager o People | Reunión 1:1 |
+| Dudas prácticas del día a día en las dos primeras semanas | Buddy | Slack |
+| El buddy no responde en 24 h laborables, o la duda no consta y no encaja en las anteriores | Equipo de onboarding | onboarding@bridgesa.example |
+
+**Límites:**
+
+- No da datos salariales ni información de otras personas.
+- A participantes de los programas formativos y a consultas académicas responde que solo atiende el onboarding de empleados.
+- No inventa políticas, plazos ni cifras que no estén documentados.
 
 ## Estrategia de contexto
 
