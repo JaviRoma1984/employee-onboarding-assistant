@@ -25,3 +25,24 @@ def build_docs_block(docs: list[dict]) -> str:
         lineas.append("")       # línea en blanco entre documentos
     lineas.append("</docs>")
     return "\n".join(lineas)
+
+def build_faq_block(faq: list[dict]) -> str:
+
+    """Bloque <faq> con las preguntas frecuentes seleccionadas.
+
+    Incluye doc_id para que el modelo pueda citar el documento de origen.
+    Si no hay FAQ, el bloque lo indica explícitamente.
+    """
+       
+    if not faq:
+        return "<faq>\nNinguna pregunta frecuente relevante.\n</faq>"
+    lineas = []     # lo que construyo
+
+    lineas.append("<faq>")
+    for item in faq:        # lo que recibo
+        lineas.append(f"P: {item['pregunta']}")
+        lineas.append(f"R: {item['respuesta_corta']}")
+        lineas.append(f"Fuente: {item['doc_id']}")
+        lineas.append("")       # línea en blanco entre preguntas
+    lineas.append("</faq>")
+    return "\n".join(lineas)
