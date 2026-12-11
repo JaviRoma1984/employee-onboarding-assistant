@@ -1,10 +1,67 @@
 """Cliente del LLM (dueño: B).
-
-STUB del día 1: devuelve datos de prueba sin llamar a la API, para que el resto
-del equipo pueda trabajar desde el primer día. Mantened la firma.
+Llamar_llm(prompt, *, model, temperature, json_mode).
+Devuelve (texto, metricas). Internamente usa una función para el modo texto y otra
+para el modo JSON.
 """
 
+import time
+
+from google import genai
+from google.genai import types
+
 from config import MODEL, TEMPERATURE
+from gemini_auth import configurar_gemini_api_key
+
+# Carga la clave al importar el módulo, antes de crear el cliente.
+configurar_gemini_api_key()
+
+_client_instance: genai.Client | None = None
+
+
+def _client() -> genai.Client:
+    """Devuelve el cliente de Gemini, creándolo la primera vez."""
+    global _client_instance
+    if _client_instance is None:
+        _client_instance = genai.Client()
+    return _client_instance
+
+
+def _metricas_from_response(response, started: float) -> dict:
+    """Latencia y tokens de una llamada, como dict (lo exige el contrato)."""
+    elapsed_ms = int((time.time() - started) * 1000)  # segundos desde `started`, pasados a ms
+    um = response.usage_metadata  # consumo de tokens
+    
+    return {
+        "elapsed_ms": elapsed_ms,
+        "prompt_tokens": getattr(um, "prompt_token_count", None),     # tokens enviados
+        "output_tokens": getattr(um, "candidates_token_count", None),  # tokens de la respuesta
+        "total_tokens": getattr(um, "total_token_count", None),       # total tokens
+    }
+
+
+def llamar_gemini(prompt: str, *, model: str, temperature: float) -> tuple[str, dict]:
+    """Llamada en modo texto libre"""
+    started = time.time()
+    response = _client().models.generate_content(
+        model=model,
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=temperature),
+    )
+    return (response.text or "").strip(), _metricas_from_response(response, started)
+
+
+def llamar_gemini_json(prompt: str, *, model: str, temperature: float) -> tuple[str, dict]:
+    """Llamada en modo JSON: Gemini responde con un JSON"""
+    started = time.time()
+    response = _client().models.generate_content(
+        model=model,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=temperature,
+            response_mime_type="application/json",
+        ),
+    )
+    return (response.text or "").strip(), _metricas_from_response(response, started)
 
 
 def llamar_llm(
@@ -14,20 +71,7 @@ def llamar_llm(
     temperature: float = TEMPERATURE,
     json_mode: bool = False,
 ) -> tuple[str, dict]:
-    """Llama al modelo y devuelve (texto, metricas).
-
-    metricas: {"elapsed_ms", "prompt_tokens", "output_tokens", "total_tokens"}.
-    Con json_mode=True el texto debe ser un JSON válido.
-
-    TODO (B, D2): sustituir el stub por la llamada real a Gemini (google-genai),
-    con la clave cargada desde .env y midiendo latencia y tokens.
-    """
-    metricas = {
-        "elapsed_ms": 0,
-        "prompt_tokens": None,
-        "output_tokens": None,
-        "total_tokens": None,
-    }
+        
     if json_mode:
-        return "{}", metricas
-    return f"[stub {model}] Respuesta de prueba a un prompt de {len(prompt)} caracteres.", metricas
+        return llamar_gemini_json(prompt, model=model, temperature=temperature)
+    return llamar_gemini(prompt, model=model, temperature=temperature)
