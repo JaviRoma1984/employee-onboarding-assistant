@@ -46,3 +46,33 @@ def build_faq_block(faq: list[dict]) -> str:
         lineas.append("")       # línea en blanco entre preguntas
     lineas.append("</faq>")
     return "\n".join(lineas)
+
+def build_empleado_block(empleado: dict) -> str:
+
+    """Bloque <empleado>: datos útiles del empleado + tono y foco según su perfil.
+
+    Si el perfil no está en COMPORTAMIENTO_POR_PERFIL, usa un tono neutro
+    en lugar de dar error.
+    """
+
+    perfil = empleado.get("perfil", "")
+    comportamiento = COMPORTAMIENTO_POR_PERFIL.get(perfil, {})
+    
+    lineas = []     # lo que construyo
+
+    lineas.append("<empleado>")
+    lineas.append(f"Nombre: {empleado.get('nombre') or '(desconocido)'}")
+    lineas.append(
+        f"Rol: {empleado.get('rol') or '(desconocido)'} "
+        f"(departamento: {empleado.get('departamento') or '(desconocido)'})"
+    )
+    lineas.append(
+        f"Modalidad: {empleado.get('modalidad') or '(desconocida)'}, "
+        f"desde {empleado.get('ubicacion') or '(desconocida)'}"
+    )
+    lineas.append(f"Manager: {empleado.get('manager') or '(desconocido)'}")
+    lineas.append(f"Perfil: {perfil or '(sin perfil)'}")
+    lineas.append(f"Tono: {comportamiento.get('tono') or 'Neutro y profesional.'}")
+    lineas.append(f"Foco: {comportamiento.get('foco') or 'Ninguno en particular.'}")
+    lineas.append("</empleado>")
+    return "\n".join(lineas)
