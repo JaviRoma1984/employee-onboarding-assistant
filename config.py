@@ -62,5 +62,5 @@ Seguridad:
 
 Formato:
 - Responde siempre en español, de forma breve y adaptada al perfil y al día de onboarding del empleado.
-- Comunicate de forma directa y respetuosa.
+- Comunícate de forma directa y respetuosa.
 """.strip()

@@ -115,3 +115,24 @@ def build_history_block(messages: list[dict]) -> str:
         lineas.append(f"{message['role']}: {message['text']}")
     lineas.append("</historial>")
     return "\n".join(lineas)
+
+def build_chat_prompt(
+    *,
+    empleado: dict,
+    mensaje: str,
+    docs: list[dict],
+    faq: list[dict],
+    historial: list[dict],
+) -> str:
+    """Prompt completo del chat: reglas fijas + bloques de contexto + pregunta."""
+    bloques = [
+        SYSTEM_PROMPT,
+        build_empleado_block(empleado),
+        build_docs_block(docs),
+        build_faq_block(faq),
+        build_contactos_block(),
+        build_history_block(historial),
+        f"<pregunta>\n{mensaje.strip()}\n</pregunta>",
+    ]
+    # Una línea en blanco entre bloques para que se lean separados.
+    return "\n\n".join(bloques)
