@@ -4,7 +4,9 @@ Cada función build_*_block convierte datos de Python en un bloque de texto con
 delimitadores (<docs>, <faq>, <empleado>...). build_chat_prompt los ensambla.
 """
 
-from config import COMPORTAMIENTO_POR_PERFIL, SYSTEM_PROMPT
+import json
+from config import COMPORTAMIENTO_POR_PERFIL, DATA_DIR, SYSTEM_PROMPT
+
 
 def build_docs_block(docs: list[dict]) -> str:
     """Bloque <docs> con los documentos seleccionados (id, título y cuerpo).
@@ -75,4 +77,25 @@ def build_empleado_block(empleado: dict) -> str:
     lineas.append(f"Tono: {comportamiento.get('tono') or 'Neutro y profesional.'}")
     lineas.append(f"Foco: {comportamiento.get('foco') or 'Ninguno en particular.'}")
     lineas.append("</empleado>")
+    return "\n".join(lineas)
+
+def build_contactos_block() -> str:
+    """Bloque <contactos> con los correos de escalado de data/empresa.json."""
+    # Leemos los contactos de empresa.json en vez de copiarlos en config.py:
+    # así hay una única fuente de verdad y, si cambia un correo, no queda desactualizado.
+    # (context.py, del rol A, no tiene una función para empresa.json; por eso se lee aquí.)
+
+    with (DATA_DIR / "empresa.json").open(encoding="utf-8") as f:
+        empresa = json.load(f)
+    contactos = empresa.get("contactos") or {}
+    # .get(...) or {}: si falta la clave o está vacía, trabajamos con un dict vacío
+    # en lugar de dar error.
+    if not contactos:
+        return "<contactos>\nNo hay contactos disponibles.\n</contactos>"
+
+    lineas = ["<contactos>"]
+    # contactos es un dict: .items() da en cada vuelta la clave (nombre) y el valor (correo).
+    for nombre, correo in contactos.items():
+        lineas.append(f"- {nombre}: {correo}")
+    lineas.append("</contactos>")
     return "\n".join(lineas)
