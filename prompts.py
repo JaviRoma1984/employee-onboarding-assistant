@@ -99,3 +99,19 @@ def build_contactos_block() -> str:
         lineas.append(f"- {nombre}: {correo}")
     lineas.append("</contactos>")
     return "\n".join(lineas)
+
+def build_history_block(messages: list[dict]) -> str:
+    """Bloque <historial> con los últimos mensajes de la conversación.
+
+    Recibe la lista de historial_reciente(state): como mucho 8 mensajes (4 turnos).
+    Si está vacía, el bloque lo indica: así el modelo sabe que es el primer turno
+    y no inventa referencias a conversaciones anteriores.
+    """
+    if not messages:
+        return "<historial>\nSin turnos previos.\n</historial>"
+
+    lineas = ["<historial>"]
+    for message in messages:
+        lineas.append(f"{message['role']}: {message['text']}")
+    lineas.append("</historial>")
+    return "\n".join(lineas)
