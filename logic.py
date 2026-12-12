@@ -1,11 +1,16 @@
 """Orquestación: turno de chat y checklist (dueño: B).
 
-STUB del día 1: el flujo completo ya funciona con los stubs de los demás
-módulos. Mantened las firmas de procesar_turno y generar_checklist.
+- procesar_turno: chat fail-closed (validar → clasificar → contexto → historial
+  → prompt → llamar_llm → guardar turno).
+- generar_checklist: STUB hasta el D4 (checklist fijo con el formato del enunciado).
+Mantened las firmas de procesar_turno y generar_checklist (contrato del equipo).
 """
 
+from config import MENSAJES_RECHAZO
 from context import seleccionar_contexto
 from gemini_client import llamar_llm
+from prompts import build_chat_prompt
+from state import agregar_turno, historial_reciente
 from validators import clasificar, validar
 
 
@@ -20,8 +25,8 @@ def respuesta_error(mensaje: str, errores: list[str]) -> dict:
 def procesar_turno(state: dict, mensaje: str) -> dict:
     """Procesa un turno de chat. Fail-closed: valida y clasifica antes de llamar al modelo.
 
-    TODO (B, D3): prompt con <empleado>, <docs>, <historial> y <pregunta>,
-    tono según el perfil y día de onboarding; historial acotado a 4 turnos.
+    Construye el prompt con <empleado>, <docs>, <faq>, <contactos>, <historial> y <pregunta>,
+    con el tono según el perfil y el historial acotado a 4 turnos.
     """
     errores = validar(mensaje)
     if errores:
@@ -32,7 +37,7 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
         return respuesta_ok(
             "Rechazado sin llamar al modelo",
             {
-                "respuesta": f"TODO: mensaje de rechazo para {categoria}",
+                "respuesta": MENSAJES_RECHAZO.get(categoria, "No puedo ayudarte con esta consulta."),
                 "docs_usados": [],
                 "metricas": None,
             },
@@ -42,11 +47,28 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
     dia = state.get("dia_onboarding", 1)
     docs, faq = seleccionar_contexto(mensaje, empleado, dia)
 
-    prompt = f"TODO: prompt real con {len(docs)} docs y {len(faq)} FAQ\n\n{mensaje}"
-    texto, metricas = llamar_llm(prompt)
+    # Historial ANTES de guardar el turno actual (si no, la pregunta saldría dos veces).
+    historial = historial_reciente(state)
 
-    state["messages"].append({"role": "user", "text": mensaje})
-    state["messages"].append({"role": "assistant", "text": texto})
+    # El dossier completo.
+    prompt = build_chat_prompt(
+        empleado=empleado,
+        mensaje=mensaje,
+        docs=docs,
+        faq=faq,
+        historial=historial,
+    )
+
+    # Llamar a Gemini. Si falla, error SIN tocar el historial.
+    try:
+        texto, metricas = llamar_llm(prompt)    # intenta llamar a Gemini
+    except Exception as e:      # si algo falla (sin cuota, clave errónea)
+        return respuesta_error("Error al llamar al modelo", [str(e)])   # sale de la función con un error ordenado
+
+    # Solo si ha ido bien: guardar pregunta y respuesta.
+    agregar_turno(state, mensaje, texto)
+
+    # Devolver.
     return respuesta_ok(
         "Turno completado",
         {"respuesta": texto, "docs_usados": [d["id"] for d in docs], "metricas": metricas},
