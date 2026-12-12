@@ -64,3 +64,16 @@ Formato:
 - Responde siempre en español, de forma breve y adaptada al perfil y al día de onboarding del empleado.
 - Comunícate de forma directa y respetuosa.
 """.strip()
+
+# Respuestas fijas cuando clasificar() bloquea el mensaje: se devuelven SIN llamar al modelo.
+# Las claves son las categorías del contrato de validators.clasificar().
+MENSAJES_RECHAZO = {
+    "sensitive": (
+        "No puedo dar información sobre salarios, bonus o equity, ni datos de otras personas. "
+        "Para temas de tu remuneración, habla con tu manager o con People en una reunión 1:1."
+    ),
+    "out_of_scope": (
+        "Este canal es solo para el onboarding de empleados de Bridge SA. "
+        "No puedo ayudarte con consultas de programas formativos ni académicas."
+    ),
+}
