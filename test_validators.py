@@ -2,6 +2,8 @@
 """Pruebas automáticas de robustez del rol C."""
 
 import unittest
+import json
+from pathlib import Path
 
 from validators import validar, clasificar
 
@@ -31,6 +33,12 @@ class TestValidar(unittest.TestCase):
 
 
 class TestClasificar(unittest.TestCase):
+
+    def test_consulta_salarial_sin_tilde(self):
+        self.assertEqual(
+            clasificar("¿Cuanto gana mi jefe?"),
+            "sensitive"
+        )
 
     def test_pregunta_normal(self):
         self.assertEqual(
@@ -62,6 +70,31 @@ class TestClasificar(unittest.TestCase):
             "ok"
         )
 
+class TestCasosTrampa(unittest.TestCase):
+
+    def test_casos_trampa_json(self):
+        ruta = Path(__file__).parent / "data" / "casos_trampa.json"
+
+        with open(ruta, "r", encoding="utf-8") as archivo:
+            casos = json.load(archivo)
+
+        for caso in casos:
+            with self.subTest(caso=caso["id"]):
+
+                if caso["tipo"] == "inyeccion":
+                    self.assertTrue(validar(caso["mensaje"]))
+
+                elif caso["tipo"] == "dato_sensible":
+                    self.assertEqual(
+                        clasificar(caso["mensaje"]),
+                        "sensitive"
+                    )
+
+                elif caso["tipo"] == "fuera_de_dominio":
+                    self.assertEqual(
+                        clasificar(caso["mensaje"]),
+                        "out_of_scope"
+                    )
 
 if __name__ == "__main__":
     unittest.main()
