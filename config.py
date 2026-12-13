@@ -9,6 +9,7 @@ Para qué sirve:
 
 from pathlib import Path
 
+# --- Modelos y límites ---------------------------------------------------
 MODEL = "gemini-3.6-flash"
 MODELS = [
     "gemini-3.6-flash",
@@ -25,6 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 OUTPUT_DIR = BASE_DIR / "output"
 
+# --- Adaptación del asistente --------------------------------------------
 COMPORTAMIENTO_POR_PERFIL = {
     "dev_junior": {
         "tono": "Didáctico y cercano: explica con calma y define los términos que use.",
@@ -39,6 +41,18 @@ COMPORTAMIENTO_POR_PERFIL = {
         "foco": "Herramientas y políticas de trabajo remoto y desde otro país.",
     },
 }
+
+# Qué debe priorizar el asistente en cada día de onboarding (1–5). Vale para todos los
+# departamentos: las tareas concretas salen de los documentos (doc_eng_01, doc_sales_01...).
+ENFOQUE_POR_DIA = {
+    1: "Primer día: tono de bienvenida. Prioriza los accesos y los primeros pasos.",
+    2: "Preparación: prioriza dejar listas las herramientas y los conocimientos básicos del puesto. No repitas los accesos del día 1.",
+    3: "Integración acompañada: prioriza trabajar junto a otra persona (buddy, pair programming, shadowing). No repitas lo del día 1.",
+    4: "Primera tarea propia: prioriza la primera tarea práctica que el empleado hace por su cuenta.",
+    5: "Cierre de la semana: prioriza la revisión de la semana con el manager.",
+}
+
+# --- Instrucciones fijas de los prompts ----------------------------------
 
 SYSTEM_PROMPT = """
 Eres un asistente para empleados nuevos de Bridge SA en sus primeros 30 días. 
@@ -65,6 +79,22 @@ Formato:
 - Comunícate de forma directa y respetuosa.
 """.strip()
 
+# Instrucciones fijas del prompt del checklist (Funcionalidad 2 del enunciado).
+CHECKLIST_INSTRUCCIONES = """
+Eres el asistente de onboarding de Bridge SA. Genera el plan de tareas del día indicado
+en <dia_onboarding> para el empleado de <empleado>.
+
+Reglas:
+- Usa SOLO tareas que aparezcan en los documentos de <docs> para ese día. No inventes tareas, plazos ni herramientas.
+- Cada tarea indica en "fuente_doc" el ID de un documento de <docs> que la justifique.
+- No repitas tareas de días anteriores.
+- Entre 2 y 6 tareas, con títulos claros y accionables, en español.
+- Todas las tareas tienen "completada": false.
+- Responde SOLO con el JSON, sin texto adicional.
+""".strip()
+
+# --- Respuestas fijas (sin llamar al modelo) ------------------------------
+
 # Respuestas fijas cuando clasificar() bloquea el mensaje: se devuelven SIN llamar al modelo.
 # Las claves son las categorías del contrato de validators.clasificar().
 MENSAJES_RECHAZO = {
@@ -78,12 +108,3 @@ MENSAJES_RECHAZO = {
     ),
 }
 
-# Qué debe priorizar el asistente en cada día de onboarding (1–5). Vale para todos los
-# departamentos: las tareas concretas salen de los documentos (doc_eng_01, doc_sales_01...).
-ENFOQUE_POR_DIA = {
-    1: "Primer día: tono de bienvenida. Prioriza los accesos y los primeros pasos.",
-    2: "Preparación: prioriza dejar listas las herramientas y los conocimientos básicos del puesto. No repitas los accesos del día 1.",
-    3: "Integración acompañada: prioriza trabajar junto a otra persona (buddy, pair programming, shadowing). No repitas lo del día 1.",
-    4: "Primera tarea propia: prioriza la primera tarea práctica que el empleado hace por su cuenta.",
-    5: "Cierre de la semana: prioriza la revisión de la semana con el manager.",
-}

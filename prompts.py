@@ -5,7 +5,7 @@ delimitadores (<docs>, <faq>, <empleado>...). build_chat_prompt los ensambla.
 """
 
 import json
-from config import COMPORTAMIENTO_POR_PERFIL, DATA_DIR, ENFOQUE_POR_DIA, SYSTEM_PROMPT
+from config import COMPORTAMIENTO_POR_PERFIL, DATA_DIR, ENFOQUE_POR_DIA, SYSTEM_PROMPT, CHECKLIST_INSTRUCCIONES
 
 
 def build_docs_block(docs: list[dict]) -> str:
@@ -149,4 +149,30 @@ def build_chat_prompt(
         f"<pregunta>\n{mensaje.strip()}\n</pregunta>",
     ]
     # Una línea en blanco entre bloques para que se lean separados.
+    return "\n\n".join(bloques)
+
+def build_checklist_prompt(*, empleado: dict, dia: int, docs: list[dict]) -> str:
+    """Prompt del checklist: instrucciones + empleado + día + documentos + formato JSON.
+
+    El empleado_id y el dia van ya escritos en el formato, para que el modelo los copie tal cual.
+    """
+    formato = f"""<formato>
+Devuelve un JSON con exactamente esta estructura:
+{{
+  "empleado_id": "{empleado['id']}",
+  "dia": {dia},
+  "tareas": [
+    {{"id": "t01", "titulo": "...", "completada": false, "fuente_doc": "ID de un documento de <docs>"}}
+  ],
+  "mensaje_resumen": "Frase corta de orientación para el día"
+}}
+</formato>"""
+
+    bloques = [
+        CHECKLIST_INSTRUCCIONES,
+        build_empleado_block(empleado),
+        build_dia_block(dia),
+        build_docs_block(docs),
+        formato,
+    ]
     return "\n\n".join(bloques)
