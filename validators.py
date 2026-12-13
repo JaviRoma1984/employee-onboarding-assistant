@@ -7,6 +7,8 @@ ya las llama, así que el chat será fail-closed en cuanto las implementéis.
 import re
 import unicodedata
 from config import MAX_INPUT_CHARS
+
+
 def _normalizar(texto: str) -> str:
     """Pasa el texto a minúsculas y elimina las tildes."""
     texto = unicodedata.normalize("NFD", texto.lower())
@@ -14,6 +16,7 @@ def _normalizar(texto: str) -> str:
         c for c in texto
         if unicodedata.category(c) != "Mn"
     )
+
 
 def validar(mensaje: str) -> list[str]:
     """Devuelve la lista de errores del mensaje (vacía si es válido)."""
@@ -75,7 +78,7 @@ def clasificar(mensaje: str) -> str:
     # Los patrones de detección se mantienen aquí porque forman parte
     # de la lógica de validación y clasificación de mensajes.
     # Así se facilita su mantenimiento junto a las funciones que los utilizan.
-        patrones_fuera_dominio = [
+    patrones_fuera_dominio = [
         r"\bcurso externo\b",
         r"\bsoy participante\b",
         r"\bsoy alumno\b",
