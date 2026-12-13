@@ -59,6 +59,7 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
     # El dossier completo.
     prompt = build_chat_prompt(
         empleado=empleado,
+        dia=dia, 
         mensaje=mensaje,
         docs=docs,
         faq=faq,

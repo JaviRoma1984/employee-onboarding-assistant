@@ -131,6 +131,7 @@ def build_history_block(messages: list[dict]) -> str:
 def build_chat_prompt(
     *,
     empleado: dict,
+    dia: int,
     mensaje: str,
     docs: list[dict],
     faq: list[dict],
@@ -140,6 +141,7 @@ def build_chat_prompt(
     bloques = [
         SYSTEM_PROMPT,
         build_empleado_block(empleado),
+        build_dia_block(dia),
         build_docs_block(docs),
         build_faq_block(faq),
         build_contactos_block(),
