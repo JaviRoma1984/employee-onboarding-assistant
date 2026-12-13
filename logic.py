@@ -9,7 +9,7 @@ Mantened las firmas de procesar_turno y generar_checklist (contrato del equipo).
 from config import MENSAJES_RECHAZO
 from context import cargar_docs, seleccionar_contexto
 from gemini_client import llamar_llm
-from prompts import build_chat_prompt
+from prompts import build_chat_prompt, build_checklist_prompt
 from state import agregar_turno, historial_reciente
 from validators import clasificar, validar
 import json
@@ -17,6 +17,9 @@ import json
 # Campos obligatorios del checklist (formato de la Funcionalidad 2 del enunciado).
 CAMPOS_CHECKLIST = {"empleado_id", "dia", "tareas", "mensaje_resumen"}
 CAMPOS_TAREA = {"id", "titulo", "completada", "fuente_doc"}
+# Consulta para elegir los documentos del checklist. Funciona con la selección actual
+# de context.py y con la versión por días de Javier (feature/contexto-dia).
+CONSULTA_CHECKLIST = "Plan del día de onboarding: tareas"
 
 
 
@@ -143,25 +146,38 @@ def validar_checklist(
     return checklist, []
 
 def generar_checklist(empleado: dict, dia: int) -> dict:
-    """Genera el checklist JSON del día de onboarding (1–5).
+    """Genera el checklist JSON del día de onboarding (1–5), validado antes de devolverlo.
 
-    TODO (B, D4): pedir el JSON al modelo (json_mode=True), parsearlo y validarlo.
-    STUB: checklist fijo con el formato del enunciado.
+    Si el modelo falla o el JSON no cumple las 7 reglas, devuelve un error con los motivos:
+    nunca un checklist a medias.
     """
-    checklist = {
-        "empleado_id": empleado.get("id"),
-        "dia": dia,
-        "tareas": [
-            {
-                "id": "t01",
-                "titulo": "[stub] Unirse a los canales obligatorios de Slack",
-                "completada": False,
-                "fuente_doc": "doc_it_02",
-            }
-        ],
-        "mensaje_resumen": "[stub] Checklist de prueba",
-    }
+    # 1. Documentos del día para este empleado.
+    docs, _ = seleccionar_contexto(CONSULTA_CHECKLIST, empleado, dia)
+    if not docs:
+        return respuesta_error("Sin documentación para el checklist", ["No hay documentos para este empleado y día."])
+
+    # 2. Prompt del checklist.
+    prompt = build_checklist_prompt(empleado=empleado, dia=dia, docs=docs)
+
+    # 3. Llamar a Gemini en modo JSON. Si falla, error.
+    try:
+        texto, metricas = llamar_llm(prompt, json_mode=True)
+    except Exception as e:
+        return respuesta_error("Error al llamar al modelo", [str(e)])
+
+    # 4 y 5. Convertir y validar (las 7 reglas).
+    ids_enviados = {doc["id"] for doc in docs}
+    checklist, errores = validar_checklist(
+        texto,
+        empleado_id=empleado['id'],
+        dia=dia,
+        ids_enviados=ids_enviados,
+    )
+    if errores:
+        return respuesta_error("Checklist no válido", errores)
+
+    # 6. Todo correcto.
     return respuesta_ok(
-        "Checklist generado (stub)",
-        {"checklist": checklist, "docs_usados": ["doc_it_02"], "metricas": None},
+        "Checklist generado",
+        {"checklist": checklist, "docs_usados": sorted(ids_enviados), "metricas": metricas},
     )
