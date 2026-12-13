@@ -29,7 +29,7 @@ class FilaBenchmark:
 
 
 def cargar_preguntas() -> list[dict]:
-    with BENCHMARK_PATH.open(encoding="utf-8") as f:     
+    with BENCHMARK_PATH.open(encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -55,9 +55,9 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
         prompt = p["prompt"]
         tipo = p.get("tipo", "")
         for modelo in MODELS:
-            if not primera_llamada:                             
-                time.sleep(pausa)                               
-            primera_llamada = False                             
+            if not primera_llamada:
+                time.sleep(pausa)
+            primera_llamada = False
             ts = datetime.now(timezone.utc).isoformat()
             try:
                 texto, m = llamar_llm(prompt, model=modelo, temperature=TEMPERATURE)

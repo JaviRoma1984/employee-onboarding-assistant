@@ -35,13 +35,13 @@ def _medias_por_modelo(filas: list[dict]) -> dict[str, dict[str, float]]:
     ok = [f for f in filas if not f["error"]]
     lat: dict[str, list[int]] = defaultdict(list)
     out_tok: dict[str, list[int]] = defaultdict(list)
-    tot_tok: dict[str, list[int]] = defaultdict(list)                 
+    tot_tok: dict[str, list[int]] = defaultdict(list)
 
     for f in ok:
         lat[f["modelo"]].append(f["elapsed_ms"])
         if f["output_tokens"] is not None:
             out_tok[f["modelo"]].append(f["output_tokens"])
-        if f["total_tokens"] is not None:                             
+        if f["total_tokens"] is not None:
             tot_tok[f["modelo"]].append(f["total_tokens"])
     resumen: dict[str, dict[str, float]] = {}
     for modelo in MODELS:
