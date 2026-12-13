@@ -12,16 +12,19 @@ from google.genai import types
 from config import MODEL, TEMPERATURE
 from gemini_auth import configurar_gemini_api_key
 
-# Carga la clave al importar el módulo, antes de crear el cliente.
-configurar_gemini_api_key()
 
 _client_instance: genai.Client | None = None
 
 
 def _client() -> genai.Client:
-    """Devuelve el cliente de Gemini, creándolo la primera vez."""
+    """Devuelve el cliente de Gemini, creándolo la primera vez que se necesita.
+
+    La clave se configura aquí, y no al importar el módulo, para que lo que no usa
+    la API (como la demo 0) funcione sin pedirla.
+    """
     global _client_instance
     if _client_instance is None:
+        configurar_gemini_api_key()
         _client_instance = genai.Client()
     return _client_instance
 
@@ -40,7 +43,7 @@ def _metricas_from_response(response, started: float) -> dict:
 
 
 def llamar_gemini(prompt: str, *, model: str, temperature: float) -> tuple[str, dict]:
-    """Llamada en modo texto libre"""
+    """Llamada en modo texto libre."""
     started = time.time()
     response = _client().models.generate_content(
         model=model,
@@ -71,7 +74,12 @@ def llamar_llm(
     temperature: float = TEMPERATURE,
     json_mode: bool = False,
 ) -> tuple[str, dict]:
-        
+    """Función pública del contrato: llama al modelo y devuelve (texto, metricas).
+
+    metricas: {"elapsed_ms", "prompt_tokens", "output_tokens", "total_tokens"}.
+    Con json_mode=True se pide a Gemini la respuesta en JSON.
+    Si la API falla, la excepción se propaga: la gestiona quien llama (logic.py).
+    """
     if json_mode:
         return llamar_gemini_json(prompt, model=model, temperature=temperature)
     return llamar_gemini(prompt, model=model, temperature=temperature)

@@ -19,12 +19,12 @@ def configurar_gemini_api_key() -> None:
     load_dotenv()
 
     if not os.getenv("GEMINI_API_KEY"):
-        os.environ["GEMINI_API_KEY"] = getpass.getpass(
-            "Pega aquí tu GEMINI_API_KEY (input oculto): "
-        )
+        clave = getpass.getpass("Pega aquí tu GEMINI_API_KEY (input oculto): ").strip()
+        if not clave:
+            raise RuntimeError(
+                "No se ha introducido GEMINI_API_KEY. Añádela al fichero .env (ver .env.example)."
+            )
+        os.environ["GEMINI_API_KEY"] = clave
 
-    print(
-        "GEMINI_API_KEY configurada:",
-        "sí" if os.getenv("GEMINI_API_KEY") else "no",
-    )
+    print("GEMINI_API_KEY configurada.")
     _configured = True
