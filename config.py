@@ -77,3 +77,13 @@ MENSAJES_RECHAZO = {
         "No puedo ayudarte con consultas de programas formativos ni académicas."
     ),
 }
+
+# Qué debe priorizar el asistente en cada día de onboarding (1–5). Vale para todos los
+# departamentos: las tareas concretas salen de los documentos (doc_eng_01, doc_sales_01...).
+ENFOQUE_POR_DIA = {
+    1: "Primer día: tono de bienvenida. Prioriza los accesos y los primeros pasos.",
+    2: "Preparación: prioriza dejar listas las herramientas y los conocimientos básicos del puesto. No repitas los accesos del día 1.",
+    3: "Integración acompañada: prioriza trabajar junto a otra persona (buddy, pair programming, shadowing). No repitas lo del día 1.",
+    4: "Primera tarea propia: prioriza la primera tarea práctica que el empleado hace por su cuenta.",
+    5: "Cierre de la semana: prioriza la revisión de la semana con el manager.",
+}
