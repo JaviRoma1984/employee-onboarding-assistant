@@ -21,11 +21,20 @@ def _client() -> genai.Client:
 
     La clave se configura aquí, y no al importar el módulo, para que lo que no usa
     la API (como la demo 0) funcione sin pedirla.
+    Si el modelo está saturado (503), se reintenta hasta 2 veces con espera creciente;
+    esas esperas se suman a elapsed_ms. El 429 (cuota agotada) no se reintenta.
     """
     global _client_instance
     if _client_instance is None:
         configurar_gemini_api_key()
-        _client_instance = genai.Client()
+        _client_instance = genai.Client(
+            http_options=types.HttpOptions(
+                retry_options=types.HttpRetryOptions(
+                    attempts=3,                 # 1 intento + 2 reintentos
+                    http_status_codes=[503],    # solo cuando el modelo está saturado
+                ),
+            ),
+        )
     return _client_instance
 
 
