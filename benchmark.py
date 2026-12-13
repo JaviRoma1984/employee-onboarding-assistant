@@ -42,6 +42,10 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
     limite: si se indica, solo los primeros N casos (para probar sin gastar cuota).
     pausa: segundos de espera entre llamadas, para respetar el límite por minuto.
     """
+    if not BENCHMARK_PATH.exists():
+        print(f"  [PENDIENTE] Falta {BENCHMARK_PATH.name}: el dataset del benchmark lo prepara A.")
+        return []
+
     preguntas = cargar_preguntas()[:limite]
     filas: list[FilaBenchmark] = []
     primera_llamada = True
