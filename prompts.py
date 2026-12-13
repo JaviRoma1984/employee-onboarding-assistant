@@ -5,7 +5,7 @@ delimitadores (<docs>, <faq>, <empleado>...). build_chat_prompt los ensambla.
 """
 
 import json
-from config import COMPORTAMIENTO_POR_PERFIL, DATA_DIR, SYSTEM_PROMPT
+from config import COMPORTAMIENTO_POR_PERFIL, DATA_DIR, ENFOQUE_POR_DIA, SYSTEM_PROMPT
 
 
 def build_docs_block(docs: list[dict]) -> str:
@@ -78,6 +78,18 @@ def build_empleado_block(empleado: dict) -> str:
     lineas.append(f"Foco: {comportamiento.get('foco') or 'Ninguno en particular.'}")
     lineas.append("</empleado>")
     return "\n".join(lineas)
+
+def build_dia_block(dia: int) -> str:
+    """Bloque <dia_onboarding>: el día del empleado y qué priorizar ese día.
+
+    Fuera de la primera semana (días 1–5) no hay plan diario, y el bloque lo indica.
+    """
+    enfoque = ENFOQUE_POR_DIA.get(dia)
+
+    if not enfoque:
+        return f"<dia_onboarding>\nDía {dia}: fuera de la primera semana, sin plan diario.\n</dia_onboarding>"
+
+    return f"<dia_onboarding>\nDía {dia} de la primera semana.\nEnfoque: {enfoque}\n</dia_onboarding>"
 
 def build_contactos_block() -> str:
     """Bloque <contactos> con los correos de escalado de data/empresa.json."""
