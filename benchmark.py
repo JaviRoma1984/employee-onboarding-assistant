@@ -4,12 +4,15 @@ Basado en el mini-benchmark del Sprint 7, adaptado al contrato del equipo.
 """
 
 import json
-from dataclasses import dataclass, asdict
+import time
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
-from config import BENCHMARK_PATH, MODELS, TEMPERATURE    # ← PREGUNTAS_PATH → BENCHMARK_PATH
-from gemini_client import llamar_llm                      # ← llamar_gemini → llamar_llm
 from google.genai import errors
+
+from config import BENCHMARK_PATH, MODELS, PAUSA_ENTRE_LLAMADAS, TEMPERATURE
+from gemini_client import llamar_llm
+
 
 @dataclass
 class FilaBenchmark:
@@ -26,19 +29,31 @@ class FilaBenchmark:
 
 
 def cargar_preguntas() -> list[dict]:
-    with BENCHMARK_PATH.open(encoding="utf-8") as f:      # ← PREGUNTAS_PATH → BENCHMARK_PATH
+    with BENCHMARK_PATH.open(encoding="utf-8") as f:     
         return json.load(f)
 
 
-def ejecutar_benchmark() -> list[dict]:
-    preguntas = cargar_preguntas()
+def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_LLAMADAS) -> list[dict]:
+    """Ejecuta cada caso de preguntas_benchmark.json con cada modelo de MODELS.
+
+    Devuelve una fila (dict) por caso y modelo, con latencia, tokens, respuesta y error.
+    Los errores de la API (429, 503...) se anotan en la fila y el benchmark continúa.
+
+    limite: si se indica, solo los primeros N casos (para probar sin gastar cuota).
+    pausa: segundos de espera entre llamadas, para respetar el límite por minuto.
+    """
+    preguntas = cargar_preguntas()[:limite]
     filas: list[FilaBenchmark] = []
+    primera_llamada = True
 
     for p in preguntas:
         pid = p["id"]
         prompt = p["prompt"]
         tipo = p.get("tipo", "")
         for modelo in MODELS:
+            if not primera_llamada:                             
+                time.sleep(pausa)                               
+            primera_llamada = False                             
             ts = datetime.now(timezone.utc).isoformat()
             try:
                 texto, m = llamar_llm(prompt, model=modelo, temperature=TEMPERATURE)
