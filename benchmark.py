@@ -1,11 +1,75 @@
-"""Benchmark: cada caso × cada modelo (dueño: D)."""
+"""Benchmark: cada caso × cada modelo (dueño: B).
+
+Basado en el mini-benchmark del Sprint 7, adaptado al contrato del equipo.
+"""
+
+import json
+from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
+
+from config import BENCHMARK_PATH, MODELS, TEMPERATURE    # ← PREGUNTAS_PATH → BENCHMARK_PATH
+from gemini_client import llamar_llm                      # ← llamar_gemini → llamar_llm
+
+@dataclass
+class FilaBenchmark:
+    timestamp: str
+    pregunta_id: str
+    modelo: str
+    elapsed_ms: int
+    prompt_tokens: int | None
+    output_tokens: int | None
+    total_tokens: int | None
+    respuesta: str
+    error: str | None = None
 
 
-def ejecutar_benchmark() -> list[dict]:
-    """Ejecuta data/preguntas_benchmark.json con cada modelo de MODELS.
+def cargar_preguntas() -> list[dict]:
+    with BENCHMARK_PATH.open(encoding="utf-8") as f:      # ← PREGUNTAS_PATH → BENCHMARK_PATH
+        return json.load(f)
 
-    Devuelve una fila por caso y modelo (latencia, tokens, respuesta, error).
-    TODO (D, D3–D7): implementar y guardar CSV e informe en output/ (report.py).
-    """
-    print("  [stub] Benchmark pendiente: data/preguntas_benchmark.json × MODELS")
-    return []
+
+def ejecutar_benchmark() -> list[FilaBenchmark]:
+    preguntas = cargar_preguntas()
+    filas: list[FilaBenchmark] = []
+
+    for p in preguntas:
+        pid = p["id"]
+        prompt = p["prompt"]
+        for modelo in MODELS:
+            ts = datetime.now(timezone.utc).isoformat()
+            try:
+                texto, m = llamar_llm(prompt, model=modelo, temperature=TEMPERATURE)
+                filas.append(
+                    FilaBenchmark(
+                        timestamp=ts,
+                        pregunta_id=pid,
+                        modelo=modelo,
+                        elapsed_ms=m["elapsed_ms"],
+                        prompt_tokens=m["prompt_tokens"],
+                        output_tokens=m["output_tokens"],
+                        total_tokens=m["total_tokens"],
+                        respuesta=texto,
+                    )
+                )
+                print(f"OK  {pid} × {modelo} ({m['elapsed_ms']} ms)")
+            except Exception as exc:  # noqa: BLE001 — demo didáctica
+                filas.append(
+                    FilaBenchmark(
+                        timestamp=ts,
+                        pregunta_id=pid,
+                        modelo=modelo,
+                        elapsed_ms=0,
+                        prompt_tokens=None,
+                        output_tokens=None,
+                        total_tokens=None,
+                        respuesta="",
+                        error=str(exc),
+                    )
+                )
+                print(f"ERR {pid} × {modelo}: {exc}")
+
+    return filas
+
+
+def filas_a_dicts(filas: list[FilaBenchmark]) -> list[dict]:
+    return [asdict(f) for f in filas]
