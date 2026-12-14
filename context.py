@@ -52,9 +52,23 @@ PUNTOS_TAG = 3
 PUNTOS_TITULO = 2
 PUNTOS_TEXTO = 1
 
-# Con menos de estos puntos, el documento o la FAQ se considera NO relacionado y no se envía. 
+# Con menos de estos puntos, el documento o la FAQ se considera NO relacionado y no se envía.
 # Así, una pregunta fuera de lo documentado devuelve listas vacías en lugar de documentos que no vienen a cuento (y el asistente podrá decir «no consta»).
 PUNTOS_MINIMOS = 2
+
+# Documentos que tocan cada día, además del plan del departamento del empleado.
+# El día 1 son la bienvenida y los accesos. Del 2 al 5, la integración con el buddy,
+# sin repetir lo del día 1.
+DOCS_POR_DIA = {
+    1: ["doc_bienvenida_01", "doc_it_02"],
+    2: ["doc_people_01"],
+    3: ["doc_people_01"],
+    4: ["doc_people_01"],
+    5: ["doc_people_01"],
+}
+
+# Si la consulta lleva alguna de estas palabras, me preguntan por el plan del día.
+PALABRAS_DE_PLAN = {"hoy", "toca", "tarea", "tareas", "plan", "checklist", "agenda", "empiezo"}
 
 
 # ---------------------------------------------------------------------------
@@ -137,6 +151,32 @@ def _puntuar(palabras_consulta: set[str], tags: list[str], titulo: str, texto: s
     )
 
 
+def _pide_plan(consulta: str) -> bool:
+    """Digo si preguntan por el plan del día. Una consulta vacía también cuenta."""
+    # Aquí no uso _palabras_clave porque quita «hoy», que es justo la pista que busco.
+    palabras = set(re.findall(r"[a-z0-9]+", _normalizar(consulta)))
+    return not palabras or bool(palabras & PALABRAS_DE_PLAN)
+
+
+def _completar_con_el_dia(docs: list[dict], todos: list[dict], departamento: str, dia: int) -> list[dict]:
+    """Relleno los huecos libres (hasta MAX_DOCS) con los documentos de ese día."""
+    if dia not in DOCS_POR_DIA:
+        return docs  # fuera de la primera semana no hay plan diario
+
+    # Primero el plan de su departamento y después los documentos comunes de ese día.
+    plan = []
+    if departamento not in DEPARTAMENTOS_GENERALES:
+        plan = [d["id"] for d in todos if d["departamento"] == departamento]
+
+    por_id = {d["id"]: d for d in todos}
+    for doc_id in plan + DOCS_POR_DIA[dia]:
+        if len(docs) >= MAX_DOCS:
+            break
+        if por_id[doc_id] not in docs:
+            docs.append(por_id[doc_id])
+    return docs
+
+
 # ---------------------------------------------------------------------------
 # Función principal (firma fijada por el contrato del equipo: NO cambiarla)
 # ---------------------------------------------------------------------------
@@ -148,8 +188,8 @@ def seleccionar_contexto(consulta: str, empleado: dict, dia: int) -> tuple[list[
     - faq:  hasta MAX_FAQ preguntas de faq_onboarding.json.
     Ambas listas pueden venir vacías si nada de lo documentado tiene que ver con la consulta.
 
-    TODO (A): usar también `dia` (1–5) para priorizar según el día de onboarding.
-    De momento se recibe porque el contrato lo exige, pero no se utiliza.
+    El día (1–5) solo cuenta cuando preguntan por el plan: entonces completo los
+    huecos libres con los documentos que tocan ese día.
     """
     palabras_consulta = _palabras_clave(consulta)
     departamento = empleado.get("departamento", "")
@@ -179,6 +219,10 @@ def seleccionar_contexto(consulta: str, empleado: dict, dia: int) -> tuple[list[
     # original del fichero, así el resultado es siempre el mismo para la misma consulta.
     puntuados.sort(key=lambda par: par[0], reverse=True)
     docs = [doc for _, doc in puntuados[:MAX_DOCS]]
+
+    # Si preguntan por el plan, relleno los huecos libres con lo que toca ese día.
+    if _pide_plan(consulta):
+        docs = _completar_con_el_dia(docs, todos_los_docs, departamento, dia)
 
     # --- 2) Preguntas frecuentes --------------------------------------------------
     # Cada FAQ apunta a un documento (doc_id). Solo valen las FAQ cuyo documento
