@@ -22,7 +22,6 @@ CAMPOS_TAREA = {"id", "titulo", "completada", "fuente_doc"}
 CONSULTA_CHECKLIST = "Plan del día de onboarding: tareas"
 
 
-
 def respuesta_ok(mensaje: str, data: dict | None = None) -> dict:
     return {"status": "ok", "mensaje": mensaje, "data": data or {}}
 
@@ -84,6 +83,7 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
         {"respuesta": texto, "docs_usados": [d["id"] for d in docs], "metricas": metricas},
     )
 
+
 def validar_checklist(
     texto: str,
     *,
@@ -144,6 +144,7 @@ def validar_checklist(
     if errores:
         return None, errores
     return checklist, []
+
 
 def generar_checklist(empleado: dict, dia: int) -> dict:
     """Genera el checklist JSON del día de onboarding (1–5), validado antes de devolverlo.
