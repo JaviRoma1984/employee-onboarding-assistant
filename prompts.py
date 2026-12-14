@@ -8,13 +8,20 @@ import json
 from config import COMPORTAMIENTO_POR_PERFIL, DATA_DIR, ENFOQUE_POR_DIA, SYSTEM_PROMPT, CHECKLIST_INSTRUCCIONES
 
 
+def _escapar_delimitadores(texto: str) -> str:
+    """Cambia < y > por ‹ y › para que un texto ajeno no abra ni cierre bloques del prompt.
+
+    Se aplica al texto que no controlamos (usuario y respuestas del modelo).
+    """
+    return texto.replace("<", "‹").replace(">", "›")
+
 def build_docs_block(docs: list[dict]) -> str:
     """Bloque <docs> con los documentos seleccionados (id, título y cuerpo).
 
     Si no hay documentos, el bloque lo indica explícitamente para que el modelo
     sepa que no tiene base documental y aplique la regla de "no consta".
     """
-    
+
     if not docs:
         return "<docs>\nNingún documento relevante.\n</docs>"
     lineas = []     # lo que construyo
@@ -35,7 +42,7 @@ def build_faq_block(faq: list[dict]) -> str:
     Incluye doc_id para que el modelo pueda citar el documento de origen.
     Si no hay FAQ, el bloque lo indica explícitamente.
     """
-       
+
     if not faq:
         return "<faq>\nNinguna pregunta frecuente relevante.\n</faq>"
     lineas = []     # lo que construyo
@@ -59,7 +66,7 @@ def build_empleado_block(empleado: dict) -> str:
 
     perfil = empleado.get("perfil", "")
     comportamiento = COMPORTAMIENTO_POR_PERFIL.get(perfil, {})
-    
+
     lineas = []     # lo que construyo
 
     lineas.append("<empleado>")
@@ -118,13 +125,14 @@ def build_history_block(messages: list[dict]) -> str:
     Recibe la lista de historial_reciente(state): como mucho 8 mensajes (4 turnos).
     Si está vacía, el bloque lo indica: así el modelo sabe que es el primer turno
     y no inventa referencias a conversaciones anteriores.
+    El texto de cada mensaje se escapa porque viene del usuario o del modelo.
     """
     if not messages:
         return "<historial>\nSin turnos previos.\n</historial>"
 
     lineas = ["<historial>"]
     for message in messages:
-        lineas.append(f"{message['role']}: {message['text']}")
+        lineas.append(f"{message['role']}: {_escapar_delimitadores(message['text'])}")
     lineas.append("</historial>")
     return "\n".join(lineas)
 
@@ -138,6 +146,9 @@ def build_chat_prompt(
     historial: list[dict],
 ) -> str:
     """Prompt completo del chat: reglas fijas + bloques de contexto + pregunta."""
+    # Evita que el usuario cierre o abra etiquetas del prompt (inyección de delimitadores)
+    pregunta = _escapar_delimitadores(mensaje.strip())
+
     bloques = [
         SYSTEM_PROMPT,
         build_empleado_block(empleado),
@@ -146,7 +157,7 @@ def build_chat_prompt(
         build_faq_block(faq),
         build_contactos_block(),
         build_history_block(historial),
-        f"<pregunta>\n{mensaje.strip()}\n</pregunta>",
+        f"<pregunta>\n{pregunta}\n</pregunta>",
     ]
     # Una línea en blanco entre bloques para que se lean separados.
     return "\n\n".join(bloques)
