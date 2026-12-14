@@ -42,7 +42,6 @@ def _metricas_from_response(response, started: float) -> dict:
     """Latencia y tokens de una llamada, como dict (lo exige el contrato)."""
     elapsed_ms = int((time.time() - started) * 1000)  # segundos desde `started`, pasados a ms
     um = response.usage_metadata  # consumo de tokens
-    
     return {
         "elapsed_ms": elapsed_ms,
         "prompt_tokens": getattr(um, "prompt_token_count", None),     # tokens enviados
