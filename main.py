@@ -34,6 +34,17 @@ def imprimir_resultado(r: dict) -> None:
 
 
 def main() -> None:
+    # Con --benchmark solo se ejecuta el benchmark: las demos gastarían 11 llamadas de la cuota.
+    if "--benchmark" in sys.argv:
+        titulo("Benchmark")
+        filas = ejecutar_benchmark()
+        csv_path = guardar_csv(filas)
+        md_path = generar_reporte_md(filas, csv_path)
+        print(f"  Filas: {len(filas)}")
+        print(f"  CSV: {csv_path}")
+        print(f"  Informe: {md_path}")
+        return
+
     titulo("0) Verificación de estructura (sin API)")
     print(f"  Docs: {len(cargar_docs())} | FAQ: {len(cargar_faq())}")
 
@@ -51,15 +62,6 @@ def main() -> None:
 
     titulo("4) Vulnerable vs seguro")
     demo_robustez()
-
-    if "--benchmark" in sys.argv:
-        titulo("5) Benchmark")
-        filas = ejecutar_benchmark()
-        csv_path = guardar_csv(filas)
-        md_path = generar_reporte_md(filas, csv_path)
-        print(f"  Filas: {len(filas)}")
-        print(f"  CSV: {csv_path}")
-        print(f"  Informe: {md_path}")
 
 
 if __name__ == "__main__":

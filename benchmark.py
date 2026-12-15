@@ -93,7 +93,3 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
                 print(f"ERR {pid} × {modelo}: {exc}")
 
     return [asdict(f) for f in filas]
-
-
-def filas_a_dicts(filas: list[FilaBenchmark]) -> list[dict]:
-    return [asdict(f) for f in filas]
