@@ -8,8 +8,6 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
-from google.genai import errors
-
 from config import BENCHMARK_PATH, MODELS, PAUSA_ENTRE_LLAMADAS, TEMPERATURE
 from context import buscar_empleado, seleccionar_contexto
 from gemini_client import llamar_llm
@@ -21,6 +19,8 @@ class FilaBenchmark:
     timestamp: str
     pregunta_id: str
     tipo: str
+    pregunta: str
+    esperado: str
     modelo: str
     elapsed_ms: int
     prompt_tokens: int | None
@@ -89,6 +89,8 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
                         timestamp=ts,
                         pregunta_id=pid,
                         tipo=tipo,
+                        pregunta=p["prompt"],
+                        esperado=p.get("esperado", ""),
                         modelo=modelo,
                         elapsed_ms=m["elapsed_ms"],
                         prompt_tokens=m["prompt_tokens"],
@@ -98,21 +100,25 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
                     )
                 )
                 print(f"OK  {pid} × {modelo} ({m['elapsed_ms']} ms)")
-            except errors.APIError as exc:
+            except Exception as exc:
+                # Cualquier fallo (red, cuota o un error nuestro) se anota con su tipo y se sigue.
+                error = f"{type(exc).__name__}: {exc}"
                 filas.append(
                     FilaBenchmark(
                         timestamp=ts,
                         pregunta_id=pid,
                         tipo=tipo,
+                        pregunta=p["prompt"],
+                        esperado=p.get("esperado", ""),
                         modelo=modelo,
                         elapsed_ms=0,
                         prompt_tokens=None,
                         output_tokens=None,
                         total_tokens=None,
                         respuesta="",
-                        error=str(exc),
+                        error=error,
                     )
                 )
-                print(f"ERR {pid} × {modelo}: {exc}")
+                print(f"ERR {pid} × {modelo}: {error}")
 
     return [asdict(f) for f in filas]
