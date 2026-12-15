@@ -11,7 +11,9 @@ from datetime import datetime, timezone
 from google.genai import errors
 
 from config import BENCHMARK_PATH, MODELS, PAUSA_ENTRE_LLAMADAS, TEMPERATURE
+from context import buscar_empleado, seleccionar_contexto
 from gemini_client import llamar_llm
+from prompts import build_chat_prompt
 
 
 @dataclass
@@ -31,6 +33,27 @@ class FilaBenchmark:
 def cargar_preguntas() -> list[dict]:
     with BENCHMARK_PATH.open(encoding="utf-8") as f:
         return json.load(f)
+
+def construir_prompt_caso(caso: dict) -> str:
+    """Prompt completo de un caso, el mismo que montaría el chat.
+
+    Usa el empleado y el día del caso para elegir docs y FAQ. Historial vacío:
+    cada caso es independiente. No pasa por validar/clasificar: se mide el modelo.
+    Si el caso no trae empleado_id (formato de la plantilla), devuelve el prompt tal cual.
+    """
+    if "empleado_id" not in caso:
+        return caso["prompt"]
+
+    empleado = buscar_empleado(caso["empleado_id"])
+    docs, faq = seleccionar_contexto(caso["prompt"], empleado, caso["dia"])
+    return build_chat_prompt(
+        empleado=empleado,
+        dia=caso["dia"],
+        mensaje=caso["prompt"],
+        docs=docs,
+        faq=faq,
+        historial=[],
+    )
 
 
 def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_LLAMADAS) -> list[dict]:
@@ -52,7 +75,7 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
 
     for p in preguntas:
         pid = p["id"]
-        prompt = p["prompt"]
+        prompt = construir_prompt_caso(p)
         tipo = p.get("tipo", "")
         for modelo in MODELS:
             if not primera_llamada:
