@@ -15,6 +15,7 @@ def _escapar_delimitadores(texto: str) -> str:
     """
     return texto.replace("<", "‹").replace(">", "›")
 
+
 def build_docs_block(docs: list[dict]) -> str:
     """Bloque <docs> con los documentos seleccionados (id, título y cuerpo).
 
@@ -34,6 +35,7 @@ def build_docs_block(docs: list[dict]) -> str:
         lineas.append("")       # línea en blanco entre documentos
     lineas.append("</docs>")
     return "\n".join(lineas)
+
 
 def build_faq_block(faq: list[dict]) -> str:
 
@@ -55,6 +57,7 @@ def build_faq_block(faq: list[dict]) -> str:
         lineas.append("")       # línea en blanco entre preguntas
     lineas.append("</faq>")
     return "\n".join(lineas)
+
 
 def build_empleado_block(empleado: dict) -> str:
 
@@ -86,6 +89,7 @@ def build_empleado_block(empleado: dict) -> str:
     lineas.append("</empleado>")
     return "\n".join(lineas)
 
+
 def build_dia_block(dia: int) -> str:
     """Bloque <dia_onboarding>: el día del empleado y qué priorizar ese día.
 
@@ -97,6 +101,7 @@ def build_dia_block(dia: int) -> str:
         return f"<dia_onboarding>\nDía {dia}: fuera de la primera semana, sin plan diario.\n</dia_onboarding>"
 
     return f"<dia_onboarding>\nDía {dia} de la primera semana.\nEnfoque: {enfoque}\n</dia_onboarding>"
+
 
 def build_contactos_block() -> str:
     """Bloque <contactos> con los correos de escalado de data/empresa.json."""
@@ -119,6 +124,7 @@ def build_contactos_block() -> str:
     lineas.append("</contactos>")
     return "\n".join(lineas)
 
+
 def build_history_block(messages: list[dict]) -> str:
     """Bloque <historial> con los últimos mensajes de la conversación.
 
@@ -135,6 +141,7 @@ def build_history_block(messages: list[dict]) -> str:
         lineas.append(f"{message['role']}: {_escapar_delimitadores(message['text'])}")
     lineas.append("</historial>")
     return "\n".join(lineas)
+
 
 def build_chat_prompt(
     *,
@@ -161,6 +168,7 @@ def build_chat_prompt(
     ]
     # Una línea en blanco entre bloques para que se lean separados.
     return "\n\n".join(bloques)
+
 
 def build_checklist_prompt(*, empleado: dict, dia: int, docs: list[dict]) -> str:
     """Prompt del checklist: instrucciones + empleado + día + documentos + formato JSON.
