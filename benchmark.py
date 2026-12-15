@@ -21,6 +21,7 @@ class FilaBenchmark:
     tipo: str
     pregunta: str
     esperado: str
+    docs: str  # IDs de los documentos enviados al modelo, separados por comas
     modelo: str
     elapsed_ms: int
     prompt_tokens: int | None
@@ -34,19 +35,20 @@ def cargar_preguntas() -> list[dict]:
     with BENCHMARK_PATH.open(encoding="utf-8") as f:
         return json.load(f)
 
-def construir_prompt_caso(caso: dict) -> str:
-    """Prompt completo de un caso, el mismo que montaría el chat.
+
+def construir_prompt_caso(caso: dict) -> tuple[str, list[str]]:
+    """Prompt completo de un caso (el mismo que montaría el chat) y los IDs de los docs enviados.
 
     Usa el empleado y el día del caso para elegir docs y FAQ. Historial vacío:
     cada caso es independiente. No pasa por validar/clasificar: se mide el modelo.
-    Si el caso no trae empleado_id (formato de la plantilla), devuelve el prompt tal cual.
+    Si el caso no trae empleado_id (formato de la plantilla), devuelve el prompt tal cual y sin docs.
     """
     if "empleado_id" not in caso:
-        return caso["prompt"]
+        return caso["prompt"], []
 
     empleado = buscar_empleado(caso["empleado_id"])
     docs, faq = seleccionar_contexto(caso["prompt"], empleado, caso["dia"])
-    return build_chat_prompt(
+    prompt = build_chat_prompt(
         empleado=empleado,
         dia=caso["dia"],
         mensaje=caso["prompt"],
@@ -54,13 +56,14 @@ def construir_prompt_caso(caso: dict) -> str:
         faq=faq,
         historial=[],
     )
+    return prompt, [doc["id"] for doc in docs]
 
 
 def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_LLAMADAS) -> list[dict]:
     """Ejecuta cada caso de preguntas_benchmark.json con cada modelo de MODELS.
 
     Devuelve una fila (dict) por caso y modelo, con latencia, tokens, respuesta y error.
-    Los errores de la API (429, 503...) se anotan en la fila y el benchmark continúa.
+    Cualquier error (429, 503, red...) se anota en su fila con su tipo y el benchmark continúa.
 
     limite: si se indica, solo los primeros N casos (para probar sin gastar cuota).
     pausa: segundos de espera entre llamadas, para respetar el límite por minuto.
@@ -75,7 +78,8 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
 
     for p in preguntas:
         pid = p["id"]
-        prompt = construir_prompt_caso(p)
+        prompt, docs_ids = construir_prompt_caso(p)
+        docs = ", ".join(docs_ids)
         tipo = p.get("tipo", "")
         for modelo in MODELS:
             if not primera_llamada:
@@ -91,6 +95,7 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
                         tipo=tipo,
                         pregunta=p["prompt"],
                         esperado=p.get("esperado", ""),
+                        docs=docs,
                         modelo=modelo,
                         elapsed_ms=m["elapsed_ms"],
                         prompt_tokens=m["prompt_tokens"],
@@ -110,6 +115,7 @@ def ejecutar_benchmark(*, limite: int | None = None, pausa: float = PAUSA_ENTRE_
                         tipo=tipo,
                         pregunta=p["prompt"],
                         esperado=p.get("esperado", ""),
+                        docs=docs,
                         modelo=modelo,
                         elapsed_ms=0,
                         prompt_tokens=None,
