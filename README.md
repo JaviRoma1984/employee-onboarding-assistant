@@ -1,7 +1,5 @@
 # Employee Onboarding Assistant · Team Challenge
 
-
-
 **Equipo:** Javier, Lorena, Judith
 
 Asistente para empleados nuevos de Bridge SA (empresa ficticia): responde dudas de onboarding con la documentación interna, genera el checklist de cada día en JSON y deriva a People, IT o al manager cuando falta información. No atiende participantes externos de los programas formativos ni da datos salariales.
@@ -14,19 +12,34 @@ Asistente para empleados nuevos de Bridge SA (empresa ficticia): responde dudas 
 | Lorena  | B · Asistente y medición | `gemini_client.py`, `prompts.py`, `logic.py`, `main.py` y, desde el D6, `benchmark.py` y `report.py` | Calidad del código y dueño de `config.py` | C |
 | Judith  | C · Robustez             | `validators.py`, `seguridad.py`, `data/casos_trampa.json`, demo 4 y fail-closed en el chat | Claves y QA de reproducibilidad | A |
 
-
 ## Instalación
 
-```bash
-git clone <URL del repo>
-cd <carpeta>
+Necesitas Python 3.10 o superior y tu propia clave de Gemini.
+
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/JaviRoma1984/employee-onboarding-assistant.git
+cd employee-onboarding-assistant
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env             # y rellenad las claves
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+copy .env.example .env
 ```
 
-> **Alternativa con `uv`:** `uv venv --python 3.12` en lugar de `python -m venv .venv` y `uv pip install -r requirements.txt` en lugar de `pip install -r requirements.txt` (ver el taller de entornos virtuales).
+**Linux / macOS:**
+
+```bash
+git clone https://github.com/JaviRoma1984/employee-onboarding-assistant.git
+cd employee-onboarding-assistant
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Después abre `.env` y escribe tu clave en `GEMINI_API_KEY`.
+
+> **Alternativa con `uv`:** `uv venv --python 3.12` y `uv pip install -r requirements.txt`.
 
 ## Claves necesarias
 
@@ -36,22 +49,49 @@ cp .env.example .env             # y rellenad las claves
 | `COHERE_API_KEY` | dashboard.cohere.com → API keys | Solo para el estudio entre proveedores |
 | `HF_TOKEN` | huggingface.co → Settings → Access Tokens | Solo para el estudio entre proveedores |
 
-Modelos usados: `<modelo del chat>` y `<modelo alternativo>` (temperatura `<0.2>`).
+- `.env` está en `.gitignore`: nunca se sube al repositorio.
+- Cada persona usa su clave. La capa gratuita permite unas 5 llamadas por minuto y 20 al día por proyecto.
+- Si no hay clave en `.env`, el programa la pide por consola la primera vez que necesita el modelo.
+
+Modelos usados: `gemini-3.6-flash` (chat) y `gemini-3.5-flash-lite` (alternativa y segundo modelo del benchmark), con temperatura `0.2`. Se configuran en `config.py`.
 
 ## Ejecución
 
-```bash
-python main.py               # demos 0–4
-python main.py --benchmark   # + benchmark (Parte 4): CSV e informe en output/
+**Windows (PowerShell):**
+
+```powershell
+.venv\Scripts\python.exe main.py
+.venv\Scripts\python.exe main.py --benchmark
 ```
 
-| Demo | Qué muestra |
-|---|---|
-| 0 | Carga de datos (sin API) |
-| 1 | Chat de un turno — dev junior |
-| 2 | Checklist JSON del día 1 |
-| 3 | Mismo mensaje — comercial vs remoto UE |
-| 4 | Vulnerable vs seguro con los casos trampa |
+**Linux / macOS** (con el entorno activado):
+
+```bash
+python main.py               # demos 0–4
+python main.py --benchmark   # además, el benchmark
+```
+
+El benchmark está en desarrollo: todavía no genera resultados.
+
+| Demo | Qué muestra | ¿Llama a Gemini? |
+|---|---|---|
+| 0 | Carga de datos | No |
+| 1 | Chat de un turno: dev junior (Laura, día 1) | Sí |
+| 2 | Checklist JSON del día 1 | Todavía no (plantilla fija) |
+| 3 | Mismo mensaje: comercial vs remoto UE | Sí, dos llamadas |
+| 4 | Vulnerable vs seguro con los casos trampa | No |
+
+Las pruebas de validación no usan la API: `python test_validators.py`.
+
+### Demo 3: qué cambia entre los dos perfiles
+
+Los dos preguntan «¿Puedo trabajar un mes desde otro país?» en su día 2. Reciben la misma información (`doc_rrhh_02` y `faq_05`), porque la política es igual para todos. Lo que cambia es cómo se la cuenta el asistente:
+
+| | `emp_02` · Account Executive | `emp_03` · Data Analyst |
+|---|---|---|
+| Perfil | Comercial | Remoto en UE |
+| Tono | Poco técnico y práctico | Claro y completo, para actuar con autonomía, sin referencias presenciales |
+| Foco | Herramientas comerciales, como el CRM | Trabajo remoto y desde otro país |
 
 ## Política de escalado
 
@@ -77,12 +117,26 @@ El asistente responde primero con la documentación (valor de la empresa: «docu
 
 ## Estrategia de contexto
 
-<Cómo elegís los docs y FAQ de cada turno (filtro por departamento, keywords, día de onboarding), cuántos enviáis como máximo y cómo truncáis textos largos.>
+No enviamos todos los datos en cada llamada. `context.py` elige como máximo **3 documentos y 2 preguntas frecuentes** por turno:
+
+1. **Filtro por departamento.** Los documentos de People e IT son comunes. Los de Engineering, Sales y Operations solo los ve la gente de ese departamento.
+2. **Palabras clave.** Se quitan tildes, mayúsculas y palabras vacías, y se igualan singular y plural con una raíz sencilla (sin la «s» final y con las 5 primeras letras). Cada palabra de la pregunta suma 3 puntos si está en las etiquetas, 2 en el título y 1 en el texto.
+3. **Mínimo de 2 puntos.** Lo que no llega no se envía. Si no hay nada relacionado, la lista va vacía y el asistente puede decir que no consta.
+4. **Desempate.** Gana el documento del propio departamento; en las preguntas frecuentes, la que respalda un documento ya elegido.
+5. **Día de onboarding.** Solo cuando preguntan por el plan (hoy, tarea, checklist…), los huecos libres se rellenan con el plan de su departamento y los documentos de ese día: el día 1, bienvenida y accesos; del 2 al 5, el buddy.
+
+**Historial:** como máximo 4 turnos (8 mensajes).
+
+**Textos largos:** no se truncan. Los documentos tienen entre 251 y 413 caracteres, así que basta con limitar cuántos se envían.
+
+**Limitaciones:** no reconoce sinónimos, elige los documentos mirando solo la pregunta actual (no el historial) y la lista de documentos de cada día está escrita a mano.
 
 ## Robustez: vulnerable vs seguro
 
-<Qué valida `validar()`, cómo decide `clasificar()` y qué pasa con cada uno de vuestros 5 casos trampa en modo vulnerable y en modo seguro.>
+_Pendiente: qué valida `validar()`, cómo decide `clasificar()` y qué pasa con los 5 casos trampa en cada modo._
 
 ## Resultados del benchmark
 
-<Modelos comparados, latencia y tokens medios (ver `output/`), modelo elegido y por qué. Enlace a `entregables/matriz_decision.md` y `entregables/recomendacion.md`.>
+Casos de prueba: [`data/preguntas_benchmark.json`](data/preguntas_benchmark.json) (6 legítimos, 1 ambiguo y 3 límite), puntuados con [`entregables/rubrica_benchmark.md`](entregables/rubrica_benchmark.md).
+
+_Pendiente: latencia y tokens medios, modelo elegido y por qué, con la matriz de decisión y la recomendación._
