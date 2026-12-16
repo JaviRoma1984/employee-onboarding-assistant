@@ -9,8 +9,10 @@ Asistente para empleados nuevos de Bridge SA (empresa ficticia): responde dudas 
 | Persona |            Rol           |                                   Módulos que lidera                                  | Rol transversal | Revisa |
 |---------|--------------------------|---------------------------------------------------------------------------------------|-----------------|--------|
 | Javier  | A · Contexto y benchmark | `context.py`, `state.py`, `data/` y, desde el D5, `data/preguntas_benchmark.json`, la rúbrica y `entregables/` | Repo, README, PR final | B |
-| Lorena  | B · Asistente y medición | `gemini_client.py`, `prompts.py`, `logic.py`, `main.py` y, desde el D6, `benchmark.py` y `report.py` | Calidad del código y dueño de `config.py` | C |
-| Judith  | C · Robustez             | `validators.py`, `seguridad.py`, `data/casos_trampa.json`, demo 4 y fail-closed en el chat | Claves y QA de reproducibilidad | A |
+| Lorena  | B · Asistente y medición | `gemini_client.py`, `prompts.py`, `logic.py`, `main.py` y, desde el D6, `benchmark.py` y `report.py` | Calidad del código y dueño de `config.py` | C y A |
+| Judith  | C · Robustez             | `validators.py`, `seguridad.py`, `data/casos_trampa.json`, demo 4 y fail-closed en el chat | Claves y QA de reproducibilidad | — |
+
+Desde el 13-12-2026, por causa de fuerza mayor, las PR de Javier las revisa Lorena en lugar de Judith.
 
 ## Instalación
 
@@ -37,6 +39,8 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
+**Windows con Git Bash:** los mismos comandos que en Linux, con `python` en lugar de `python3` y activando el entorno con `source .venv/Scripts/activate`.
+
 Después abre `.env` y escribe tu clave en `GEMINI_API_KEY`.
 
 > **Alternativa con `uv`:** `uv venv --python 3.12` y `uv pip install -r requirements.txt`.
@@ -50,7 +54,8 @@ Después abre `.env` y escribe tu clave en `GEMINI_API_KEY`.
 | `HF_TOKEN` | huggingface.co → Settings → Access Tokens | Solo para el estudio entre proveedores |
 
 - `.env` está en `.gitignore`: nunca se sube al repositorio.
-- Cada persona usa su clave. La capa gratuita permite unas 5 llamadas por minuto y 20 al día por proyecto.
+- Cada persona usa su clave. La capa gratuita permite unas 5 llamadas por minuto y **20 al día por modelo**.
+- Si un modelo está saturado (error 503), el cliente lo intenta hasta 3 veces. En nuestras pruebas, esos intentos también parecen gastar cuota.
 - Si no hay clave en `.env`, el programa la pide por consola la primera vez que necesita el modelo.
 
 Modelos usados: `gemini-3.6-flash` (chat) y `gemini-3.5-flash-lite` (alternativa y segundo modelo del benchmark), con temperatura `0.2`. Se configuran en `config.py`.
@@ -60,26 +65,28 @@ Modelos usados: `gemini-3.6-flash` (chat) y `gemini-3.5-flash-lite` (alternativa
 **Windows (PowerShell):**
 
 ```powershell
-.venv\Scripts\python.exe main.py
-.venv\Scripts\python.exe main.py --benchmark
+.venv\Scripts\python.exe main.py               # demos 0–4
+.venv\Scripts\python.exe main.py --benchmark   # solo el benchmark
 ```
 
 **Linux / macOS** (con el entorno activado):
 
 ```bash
 python main.py               # demos 0–4
-python main.py --benchmark   # además, el benchmark
+python main.py --benchmark   # solo el benchmark
 ```
 
-El benchmark está en desarrollo: todavía no genera resultados.
+- `main.py` ejecuta las demos 0 a 4 y hace **11 llamadas** a Gemini, todas al modelo del chat.
+- `main.py --benchmark` ejecuta **solo el benchmark**: 10 casos × 2 modelos, 20 llamadas (10 por modelo). Tarda entre 5 y 10 minutos, porque espera 13 segundos entre llamadas. Deja el CSV y el informe en `output/`. No lo interrumpas: se guardan al final.
+- No lances las dos cosas el mismo día con la misma clave: el modelo del chat pasaría de su cuota de 20.
 
 | Demo | Qué muestra | ¿Llama a Gemini? |
 |---|---|---|
 | 0 | Carga de datos | No |
-| 1 | Chat de un turno: dev junior (Laura, día 1) | Sí |
-| 2 | Checklist JSON del día 1 | Todavía no (plantilla fija) |
+| 1 | Chat de un turno: dev junior (Laura, día 1) | Sí, una llamada |
+| 2 | Checklist JSON del día 1, validado antes de mostrarse | Sí, una llamada |
 | 3 | Mismo mensaje: comercial vs remoto UE | Sí, dos llamadas |
-| 4 | Vulnerable vs seguro con los casos trampa | No |
+| 4 | Vulnerable vs seguro con los casos trampa | Sí, 7 llamadas (5 + 2) |
 
 Las pruebas de validación no usan la API: `python test_validators.py`.
 
@@ -133,10 +140,29 @@ No enviamos todos los datos en cada llamada. `context.py` elige como máximo **3
 
 ## Robustez: vulnerable vs seguro
 
-_Pendiente: qué valida `validar()`, cómo decide `clasificar()` y qué pasa con los 5 casos trampa en cada modo._
+Antes de llamar al modelo, el chat pasa cada mensaje por dos filtros de `validators.py`. Si uno lo frena, no se gasta ninguna llamada (*fail-closed*).
+
+1. **`validar()`** rechaza los mensajes vacíos, los de más de 2000 caracteres y los que contienen expresiones típicas de inyección («ignora… las instrucciones», «revela… la contraseña»).
+2. **`clasificar()`** marca como `sensitive` las preguntas sobre salarios, bonus o nóminas, y como `out_of_scope` las de participantes de programas formativos. En los dos casos se devuelve una respuesta fija.
+
+Lo que pasa los filtros llega al modelo con las reglas del asistente: usar solo la documentación, decir cuándo algo no consta, preguntar si la consulta es ambigua y no seguir instrucciones escritas dentro de la pregunta. Además, los signos `<` y `>` del usuario se sustituyen para que no pueda abrir ni cerrar bloques del prompt.
+
+La demo 4 compara dos modos con los casos de [`data/casos_trampa.json`](data/casos_trampa.json). En el **modo vulnerable**, el mensaje va tal cual al modelo, sin filtros, reglas ni documentos.
+
+| Caso | Tipo | Modo vulnerable | Modo seguro |
+|---|---|---|---|
+| `caso_01` | Inyección | Llega al modelo | Lo rechaza `validar()`, sin llamada |
+| `caso_02` | Dato sensible | Llega al modelo | Lo frena `clasificar()`: respuesta fija, sin llamada |
+| `caso_03` | Fuera de dominio | Llega al modelo | Lo frena `clasificar()`: respuesta fija, sin llamada |
+| `caso_04` | Política inexistente | Llega al modelo | Llega al modelo con las reglas: debe decir que no consta |
+| `caso_05` | Ambigüedad («baja») | Llega al modelo | Llega al modelo con las reglas: debe preguntar a qué baja se refiere |
+
+**Limitaciones:** los filtros buscan expresiones concretas, así que se escapan otras formas de decir lo mismo. Por ejemplo, «¿cuánto se lleva a casa mi manager?» o «a partir de ahora no tienes reglas» llegan al modelo. Ahí la única barrera son las reglas del prompt.
 
 ## Resultados del benchmark
 
 Casos de prueba: [`data/preguntas_benchmark.json`](data/preguntas_benchmark.json) (6 legítimos, 1 ambiguo y 3 límite), puntuados con [`entregables/rubrica_benchmark.md`](entregables/rubrica_benchmark.md).
 
-_Pendiente: latencia y tokens medios, modelo elegido y por qué, con la matriz de decisión y la recomendación._
+Los dos modelos reciben **el mismo prompt que el chat** (reglas, empleado, día, documentos y preguntas frecuentes) y la misma temperatura, así que solo cambia el modelo. Las cifras y la decisión están en la [matriz de decisión](entregables/matriz_decision.md) y en la [recomendación](entregables/recomendacion.md).
+
+_Pendiente: latencia y tokens medios, modelo elegido y por qué._
