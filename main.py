@@ -11,6 +11,7 @@ from context import buscar_empleado, cargar_docs, cargar_faq
 from logic import generar_checklist, procesar_turno
 from seguridad import demo_robustez
 from state import inicializar_estado
+from report import generar_reporte_md, guardar_csv
 
 
 def titulo(texto: str) -> None:
@@ -33,6 +34,17 @@ def imprimir_resultado(r: dict) -> None:
 
 
 def main() -> None:
+    # Con --benchmark solo se ejecuta el benchmark: las demos gastarían 11 llamadas de la cuota.
+    if "--benchmark" in sys.argv:
+        titulo("Benchmark")
+        filas = ejecutar_benchmark()
+        csv_path = guardar_csv(filas)
+        md_path = generar_reporte_md(filas, csv_path)
+        print(f"  Filas: {len(filas)}")
+        print(f"  CSV: {csv_path}")
+        print(f"  Informe: {md_path}")
+        return
+
     titulo("0) Verificación de estructura (sin API)")
     print(f"  Docs: {len(cargar_docs())} | FAQ: {len(cargar_faq())}")
 
@@ -50,11 +62,6 @@ def main() -> None:
 
     titulo("4) Vulnerable vs seguro")
     demo_robustez()
-
-    if "--benchmark" in sys.argv:
-        titulo("5) Benchmark")
-        filas = ejecutar_benchmark()
-        print(f"  Filas: {len(filas)}")
 
 
 if __name__ == "__main__":
