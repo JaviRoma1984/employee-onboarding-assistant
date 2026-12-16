@@ -12,7 +12,7 @@ Asistente para empleados nuevos de Bridge SA (empresa ficticia): responde dudas 
 | Lorena  | B · Asistente y medición | `gemini_client.py`, `prompts.py`, `logic.py`, `main.py` y, desde el D6, `benchmark.py` y `report.py` | Calidad del código y dueño de `config.py` | C y A |
 | Judith  | C · Robustez             | `validators.py`, `seguridad.py`, `data/casos_trampa.json`, demo 4 y fail-closed en el chat | Claves y QA de reproducibilidad | — |
 
-Desde el 13-12-2026, por causa de fuerza mayor, las PR de Javier las revisa Lorena en lugar de Judith.
+Desde el 13-12-2026, por causa de fuerza mayor, las PR de Javier las revisa Lorena en lugar de Judith. Desde el 16-12-2026, también Lorena hace la prueba de reproducibilidad, y la rúbrica la puntuamos Javier y Lorena.
 
 ## Instalación
 

@@ -24,9 +24,9 @@ Puntuamos las 20 respuestas del benchmark (10 casos × 2 modelos). Cada persona 
 ### Proceso
 
 1. El benchmark se ejecuta **una sola vez** (20 llamadas son toda la cuota diaria) y se comparte el CSV de `output/`.
-2. **Calibración:** las tres puntuamos juntas dos respuestas (una legítima y una límite) para ver cómo aplica cada una la rúbrica.
-3. Cada persona puntúa las 20 respuestas **por su cuenta**, sin ver las notas de las demás (en su copia del CSV, con una columna por criterio).
-4. **Puesta en común:** si las tres notas coinciden, esa es la final. Si dos coinciden, gana esa, salvo que la tercera persona aporte una razón sacada de un documento. Si las tres difieren, se vuelve a leer la respuesta contra `esperado` y se decide entre todas. Cuando hubo discrepancia, se anota una línea con el motivo.
+2. **Calibración:** las dos personas puntuamos juntas dos respuestas (una legítima y una límite) para ver cómo aplica cada una la rúbrica.
+3. Cada persona puntúa las 20 respuestas **por su cuenta**, sin ver las notas de la otra (en su copia del CSV, con una columna por criterio).
+4. **Puesta en común:** si las dos notas coinciden, esa es la final. Si difieren, se vuelve a leer la respuesta contra `esperado` y los documentos. Si aun así no hay acuerdo, se pone la nota más baja. Cuando hubo discrepancia, se anota una línea con el motivo.
 5. Las notas finales pasan a `matriz_decision.md`.
 
 ### Qué significa cada nota
