@@ -2,17 +2,18 @@
 
 - procesar_turno: chat fail-closed (validar → clasificar → contexto → historial
   → prompt → llamar_llm → guardar turno).
-- generar_checklist: STUB hasta el D4 (checklist fijo con el formato del enunciado).
+- generar_checklist: checklist JSON del día (1–5) validado con las 7 reglas (fail-closed).
 Mantened las firmas de procesar_turno y generar_checklist (contrato del equipo).
 """
 
-from config import MENSAJES_RECHAZO
+import json
+
+from config import ENFOQUE_POR_DIA, MENSAJES_RECHAZO
 from context import cargar_docs, seleccionar_contexto
 from gemini_client import llamar_llm
 from prompts import build_chat_prompt, build_checklist_prompt
 from state import agregar_turno, historial_reciente
 from validators import clasificar, validar
-import json
 
 # Campos obligatorios del checklist (formato de la Funcionalidad 2 del enunciado).
 CAMPOS_CHECKLIST = {"empleado_id", "dia", "tareas", "mensaje_resumen"}
@@ -134,7 +135,9 @@ def validar_checklist(
     for tarea in tareas:
         tid = tarea["id"]
         fuente = tarea["fuente_doc"]
-        if fuente not in ids_existentes:
+        if not isinstance(fuente, str):
+            errores.append(f"La tarea {tid}: fuente_doc debe ser un texto, no {type(fuente).__name__}.")
+        elif fuente not in ids_existentes:
             errores.append(f"La tarea {tid} cita {fuente!r}, que no existe en onboarding_docs.json.")
         elif fuente not in ids_enviados:
             errores.append(f"La tarea {tid} cita {fuente!r}, que no se envió al modelo.")
@@ -152,7 +155,14 @@ def generar_checklist(empleado: dict, dia: int) -> dict:
     Si el modelo falla o el JSON no cumple las 7 reglas, devuelve un error con los motivos:
     nunca un checklist a medias.
     """
-    # 1. Documentos del día para este empleado.
+    # 0. Día válido (1–5): si no, error sin llamar al modelo.
+    if dia not in ENFOQUE_POR_DIA:
+        return respuesta_error(
+            "Día de onboarding no válido",
+            [f"El checklist es para los días 1 a 5; se pidió el día {dia!r}."],
+        )
+
+        # 1. Documentos del día para este empleado.
     docs, _ = seleccionar_contexto(CONSULTA_CHECKLIST, empleado, dia)
     if not docs:
         return respuesta_error("Sin documentación para el checklist", ["No hay documentos para este empleado y día."])

@@ -109,4 +109,3 @@ MENSAJES_RECHAZO = {
         "No puedo ayudarte con consultas de programas formativos ni académicas."
     ),
 }
-
