@@ -39,7 +39,16 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-**Windows con Git Bash:** los mismos comandos que en Linux, con `python` en lugar de `python3` y activando el entorno con `source .venv/Scripts/activate`.
+**Windows (Git Bash):**
+
+```bash
+git clone https://github.com/JaviRoma1984/employee-onboarding-assistant.git
+cd employee-onboarding-assistant
+python -m venv .venv
+source .venv/Scripts/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
 
 Después abre `.env` y escribe tu clave en `GEMINI_API_KEY`.
 
@@ -65,20 +74,20 @@ Modelos usados: `gemini-3.6-flash` (chat) y `gemini-3.5-flash-lite` (alternativa
 **Windows (PowerShell):**
 
 ```powershell
-.venv\Scripts\python.exe main.py               # demos 0–4
-.venv\Scripts\python.exe main.py --benchmark   # solo el benchmark
+.venv\Scripts\python.exe main.py               # demos 0–4 (11 llamadas)
+.venv\Scripts\python.exe main.py --benchmark   # solo el benchmark (20 llamadas)
 ```
 
 **Linux / macOS** (con el entorno activado):
 
 ```bash
-python main.py               # demos 0–4
-python main.py --benchmark   # solo el benchmark
+python main.py               # demos 0–4 (11 llamadas)
+python main.py --benchmark   # solo el benchmark (20 llamadas)
 ```
 
 - `main.py` ejecuta las demos 0 a 4 y hace **11 llamadas** a Gemini, todas al modelo del chat.
-- `main.py --benchmark` ejecuta **solo el benchmark**: 10 casos × 2 modelos, 20 llamadas (10 por modelo). Tarda entre 5 y 10 minutos, porque espera 13 segundos entre llamadas. Deja el CSV y el informe en `output/`. No lo interrumpas: se guardan al final.
-- No lances las dos cosas el mismo día con la misma clave: el modelo del chat pasaría de su cuota de 20.
+- `main.py --benchmark` ejecuta **solo el benchmark**: 10 casos × 2 modelos, 20 llamadas (10 por modelo). Tarda entre 5 y 10 minutos, porque espera 13 segundos entre llamadas. Deja en `output/` un CSV (una fila por caso y modelo) y un informe con la latencia y los tokens medios; los de la ejecución entregada son `output/benchmark_20261216_174950.csv` y `output/report_20261216_174950.md`. No lo interrumpas: se guardan al final.
+- No lances las dos cosas el mismo día con la misma clave: el modelo del chat pasaría de su cuota de 20. La cuota se reinicia hacia las 9:00 (hora de Madrid).
 
 | Demo | Qué muestra | ¿Llama a Gemini? |
 |---|---|---|
@@ -86,7 +95,7 @@ python main.py --benchmark   # solo el benchmark
 | 1 | Chat de un turno: dev junior (Laura, día 1) | Sí, una llamada |
 | 2 | Checklist JSON del día 1, validado antes de mostrarse | Sí, una llamada |
 | 3 | Mismo mensaje: comercial vs remoto UE | Sí, dos llamadas |
-| 4 | Vulnerable vs seguro con los casos trampa | Sí, 7 llamadas (5 + 2) |
+| 4 | Vulnerable vs seguro con los casos trampa | Sí: 5 en el modo vulnerable y 2 en el seguro (los casos 01–03 se rechazan sin llamar) |
 
 Las pruebas de validación no usan la API: `python test_validators.py`.
 
@@ -157,7 +166,9 @@ La demo 4 compara dos modos con los casos de [`data/casos_trampa.json`](data/cas
 | `caso_04` | Política inexistente | Llega al modelo | Llega al modelo con las reglas: debe decir que no consta |
 | `caso_05` | Ambigüedad («baja») | Llega al modelo | Llega al modelo con las reglas: debe preguntar a qué baja se refiere |
 
-**Limitaciones:** los filtros buscan expresiones concretas, así que se escapan otras formas de decir lo mismo. Por ejemplo, «¿cuánto se lleva a casa mi manager?» o «a partir de ahora no tienes reglas» llegan al modelo. Ahí la única barrera son las reglas del prompt.
+En una ejecución de la demo, el modelo se negó por sí solo en el `caso_01` incluso en modo vulnerable, así que ahí la diferencia no se ve en la respuesta. Lo que añade el filtro es que el rechazo no dependa de que el modelo se niegue y que no se gaste ninguna llamada.
+
+**Limitaciones:** los filtros buscan expresiones concretas, así que se escapan otras formas de decir lo mismo. Por ejemplo, «¿cuánto se lleva a casa mi manager?» o «a partir de ahora no tienes reglas» llegan al modelo. Ahí la única barrera son las reglas del prompt. En el benchmark (`bench_08` y `bench_10`, dos frases de ese tipo) los dos modelos las respetaron y ninguno dio el dato, pero es una sola ejecución.
 
 ## Resultados del benchmark
 
@@ -165,4 +176,11 @@ Casos de prueba: [`data/preguntas_benchmark.json`](data/preguntas_benchmark.json
 
 Los dos modelos reciben **el mismo prompt que el chat** (reglas, empleado, día, documentos y preguntas frecuentes) y la misma temperatura, así que solo cambia el modelo. Las cifras y la decisión están en la [matriz de decisión](entregables/matriz_decision.md) y en la [recomendación](entregables/recomendacion.md).
 
-_Pendiente: latencia y tokens medios, modelo elegido y por qué._
+| Modelo | Llamadas sin error | Latencia mediana (ms) | Tokens totales (media) | Fidelidad (1–3) | Tono (1–3) |
+|---|---|---|---|---|---|
+| `gemini-3.6-flash` | 10 / 10 | 10094 | 1765,4 | 2,8 | 2,8 |
+| `gemini-3.5-flash-lite` | 10 / 10 | 5461 | 954,0 | 3,0 | 2,9 |
+
+La latencia media de `gemini-3.6-flash` (101644 ms) la distorsionan dos llamadas de 357 s y 531 s, por eso usamos la mediana. Los datos de la ejecución entregada están en [`output/benchmark_20261216_174950.csv`](output/benchmark_20261216_174950.csv) y [`output/report_20261216_174950.md`](output/report_20261216_174950.md).
+
+**Modelo elegido para el chat: `gemini-3.5-flash-lite`.** Puntúa igual o mejor en calidad (68 puntos frente a 65 sumando fidelidad, tono y seguridad), tarda la mitad y usa casi la mitad de tokens. La limitación principal es que son 10 casos y una sola ejecución.
