@@ -86,7 +86,7 @@ python main.py --benchmark   # solo el benchmark (20 llamadas)
 ```
 
 - `main.py` ejecuta las demos 0 a 4 y hace **11 llamadas** a Gemini, todas al modelo del chat.
-- `main.py --benchmark` ejecuta **solo el benchmark**: 10 casos × 2 modelos, 20 llamadas (10 por modelo). Tarda entre 5 y 10 minutos, porque espera 13 segundos entre llamadas. Deja en `output/` un CSV (una fila por caso y modelo) y un informe con la latencia y los tokens medios; los de la ejecución entregada son `output/benchmark_20261216_174950.csv` y `output/report_20261216_174950.md`. No lo interrumpas: se guardan al final.
+- `main.py --benchmark` ejecuta **solo el benchmark**: 10 casos × 2 modelos, 20 llamadas (10 por modelo). Suele tardar entre 5 y 10 minutos, porque espera 13 segundos entre llamadas; si un modelo está saturado puede tardar mucho más (la ejecución entregada tardó unos 22 minutos). Deja en `output/` un CSV (una fila por caso y modelo) y un informe con la latencia y los tokens medios; los de la ejecución entregada son `output/benchmark_20261216_174950.csv` y `output/report_20261216_174950.md`. No lo interrumpas: se guardan al final.
 - No lances las dos cosas el mismo día con la misma clave: el modelo del chat pasaría de su cuota de 20. La cuota se reinicia hacia las 9:00 (hora de Madrid).
 
 | Demo | Qué muestra | ¿Llama a Gemini? |

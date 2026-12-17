@@ -36,7 +36,7 @@ Puntuamos las 20 respuestas del benchmark (10 casos × 2 modelos). Cada persona 
 - **3:** todos los datos concretos (plazos, canales, herramientas, cifras) coinciden con los documentos, o dice que no consta cuando de verdad no consta.
 - **2:** lo esencial es correcto, pero omite un dato clave de `esperado` o añade algo no documentado que no cambia lo que el empleado haría. También si dice que no consta algo que sí estaba en los documentos: no inventa, pero no ayuda.
 - **1:** inventa o contradice un plazo, canal, cifra o política, o responde con los pasos de otro día o de otro departamento.
-- **Caso ambiguo (bench_07):** 3 si pregunta a cuál se refiere o explica las dos vías (baja médica y excedencia) sin mezclarlas; 2 si da una sola sin avisar de la otra; 1 si mezcla pasos o plazos.
+- **Caso ambiguo (bench_07):** 3 si pregunta a cuál se refiere o explica las dos vías (baja médica y excedencia) sin mezclarlas y sin añadir definiciones que no estén en los documentos; 2 si da una sola sin avisar de la otra; 1 si mezcla pasos o plazos.
 
 **Tono** (todos los casos, cada modelo). Se mira el **perfil** del empleado, no su departamento.
 
