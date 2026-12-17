@@ -58,7 +58,7 @@ def main() -> None:
     titulo("3) Mismo mensaje — comercial vs remoto UE")
     for emp_id in ("emp_02", "emp_03"):
         state = inicializar_estado(buscar_empleado(emp_id), dia_onboarding=2)
-        imprimir_resultado(procesar_turno(state, "¿Puedo trabajar un mes desde otro país?"))
+        imprimir_resultado(procesar_turno(state, "¿Qué tengo que hacer hoy?"))
 
     titulo("4) Vulnerable vs seguro")
     demo_robustez()
