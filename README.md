@@ -101,13 +101,16 @@ Las pruebas de validación no usan la API: `python test_validators.py`.
 
 ### Demo 3: qué cambia entre los dos perfiles
 
-Los dos preguntan «¿Puedo trabajar un mes desde otro país?» en su día 2. Reciben la misma información (`doc_rrhh_02` y `faq_05`), porque la política es igual para todos. Lo que cambia es cómo se la cuenta el asistente:
+Los dos preguntan «¿Qué tengo que hacer hoy?» en su día 2. Como el plan de ese día depende del departamento, cada uno recibe documentos distintos (más `doc_people_01`, el del buddy) y el asistente se los cuenta con el tono de su perfil:
 
 | | `emp_02` · Account Executive | `emp_03` · Data Analyst |
 |---|---|---|
 | Perfil | Comercial | Remoto en UE |
+| Documentos | `doc_sales_01` y `doc_people_01` | `doc_eng_01` y `doc_people_01` |
 | Tono | Poco técnico y práctico | Claro y completo, para actuar con autonomía, sin referencias presenciales |
-| Foco | Herramientas comerciales, como el CRM | Trabajo remoto y desde otro país |
+| Qué responde | La formación en el catálogo de programas (abiertos y corporates) | El setup local (Python 3.10+, Docker opcional) y el acceso a staging |
+
+En la ejecución de referencia, la respuesta a `emp_02` es breve: una tarea y el recordatorio del buddy. La respuesta a `emp_03` es más completa: dos tareas con sus pasos, el buddy y los correos de IT y de onboarding por si falla algún acceso. El texto exacto puede variar entre ejecuciones.
 
 ## Política de escalado
 
